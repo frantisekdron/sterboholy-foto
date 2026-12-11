@@ -1,0 +1,1 @@
+window.galleryConfig = {"slug": "bartos-sterboholy-foto", "title": "Štěrboholy · 65 fotografií a 2 grafické varianty", "api": "https://fd-sterboholy-foto.netlify.app/.netlify/functions/notes"};

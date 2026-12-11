@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f7f6f2">
+  <title>Fotografie · Schválení</title>
+  <link rel="stylesheet" href="galerie.css?v=pages-1">
+  <script src="config.js?v=4c"></script>
+  <script src="galerie.js?v=pages-1" type="module"></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner"><span class="studio"><i aria-hidden="true"></i> FD Studio</span><span>Kontrola fotografií</span></div></header>
+  <main class="wrap">
+    <div class="title-row"><div><p class="location">Fotografie</p><h1>Fotografie bytu</h1></div><p class="review-progress" id="progress" hidden></p></div>
+    <p id="access" role="status">Načítám porovnání…</p>
+    <section id="bulk-wrap" aria-labelledby="downloads-title" hidden>
+      <h2 id="downloads-title">Fotografie ke stažení</h2>
+      <div class="pack-grid">
+        <a class="pack-card full" id="bulk" data-pack="all" href="?stahnout=all"><span class="pack-copy"><strong>Stáhnout celou sérii</strong><small>65 fotografií a 2 grafiky <span aria-hidden="true">·</span> <span data-size="all"></span></small></span><span class="pack-icon" aria-hidden="true">↓</span></a>
+        <a class="pack-card sreality" id="bulk-sr" data-pack="sr" href="?stahnout=sr"><span class="pack-copy"><strong>Stáhnout pro Sreality</strong><small>30 fotek v pořadí 01–30 <span aria-hidden="true">·</span> <span data-size="sr"></span></small></span><span class="pack-icon" aria-hidden="true">↓</span></a>
+      </div>
+      <div class="pack-extra"><button type="button" id="see-sr">Prohlédnout výběr 01–30 <span aria-hidden="true">→</span></button><a id="bulk-ex" data-pack="ex" href="?stahnout=ex">Stáhnout jen exteriéry <span data-size="ex"></span> <span aria-hidden="true">↓</span></a></div>
+      <p class="save-result" hidden><a id="save-zip" download>Uložit připravený ZIP ↓</a></p>
+      <p id="bulk-status" aria-live="polite" role="status"></p>
+    </section>
+    <dialog id="sr-view" aria-labelledby="sr-title">
+      <div class="sr-top"><div><p>Výběr pro Sreality</p><h2 id="sr-title">Prohlídka bytu</h2></div><button id="sr-close" type="button" aria-label="Zavřít výběr">Zavřít <span aria-hidden="true">×</span></button></div>
+      <div class="sr-frame"><img alt="" id="sr-img"><p id="sr-error" hidden>Fotku se nepodařilo načíst. <button id="sr-retry" type="button">Zkusit znovu</button></p></div>
+      <div class="sr-foot"><button type="button" id="sr-back" aria-label="Předchozí fotka výběru">←</button><span id="sr-pos" aria-live="polite"></span><button type="button" id="sr-next" aria-label="Další fotka výběru">→</button></div>
+    </dialog>
+    <div id="jump-wrap" hidden><span>Přejít na</span><button data-jump="P1196647">Interiér</button><button data-jump="P1196617">Exteriér</button><button data-jump="POI-0529">Body zájmu</button><button data-jump="ZAHRADA-0540">Zákres zahrady</button></div>
+    <nav class="gallery-nav" id="gallery-nav" aria-label="Fotografie" hidden>
+      <div class="thumbnails" id="thumbnails"></div>
+    </nav>
+    <div class="layout" id="workspace" hidden>
+      <section class="comparison" aria-label="Porovnání fotografie">
+        <div class="photo-heading"><div><h2 id="photo-title"></h2><p id="photo-number"></p></div><div class="photo-arrows"><button type="button" id="previous" title="Předchozí fotka (←)" aria-keyshortcuts="ArrowLeft" aria-label="Předchozí fotka">←</button><button type="button" id="next" title="Další fotka (→)" aria-keyshortcuts="ArrowRight" aria-label="Další fotka">→</button></div></div>
+        <div class="figure" id="figure" tabindex="-1" aria-busy="false">
+          <img id="after" alt="Fotografie po úpravě" draggable="false">
+          <img id="before" alt="Fotografie před úpravou" draggable="false">
+          <span class="tag left" id="leftTag">Před</span><span class="tag right" id="rightTag">Po</span>
+          <div class="divider" id="divider" aria-hidden="true"><span class="handle"><i></i><i></i></span></div>
+          <input type="range" id="split" min="0" max="100" value="50" aria-label="Podíl původní fotografie" aria-describedby="compare-help">
+          <button type="button" id="pick" hidden aria-label="Vybrat bod na fotografii"></button>
+          <div id="markers" class="markers" aria-hidden="true"></div>
+        </div>
+        <div class="caption"><p id="compare-help"></p><label id="version-box"><span id="version"></span><select id="versions" aria-label="Zobrazit verzi" hidden></select></label><a id="download" class="download" hidden>Stáhnout JPG <span aria-hidden="true">↓</span></a></div>
+      </section>
+      <aside>
+        <h2>Schválení a připomínky</h2>
+        <div class="approval"><button type="button" id="approve" class="approve" disabled><span id="approve-label">OK · Schválit fotku</span><span aria-hidden="true">✓</span></button><button type="button" id="unapprove" class="text-action" hidden>Zrušit schválení</button></div>
+        <form id="form">
+          <div class="point-row"><button class="text-action" type="button" id="point"><span aria-hidden="true">⌖</span> <span id="point-label">Přidat bod do fotky</span></button></div>
+          <div id="point-drafts" class="point-drafts"></div>
+          <label for="text">Připomínka k celé fotce</label>
+          <textarea id="text" rows="3" maxlength="1600" placeholder="Pokud se úprava týká celého snímku…"></textarea>
+          <button type="submit" class="primary" id="submit"><span id="submit-label">Odeslat připomínku</span><span aria-hidden="true">↗</span></button>
+          <p class="feedback" id="notice" role="status" aria-live="polite"></p>
+        </form>
+        <div class="history"><h3>Historie této fotky</h3><div id="notes"><p>Načítám…</p></div><button type="button" class="text-action" id="retry" hidden>Načíst znovu</button></div>
+      </aside>
+    </div>
+  </main>
+</body></html>
