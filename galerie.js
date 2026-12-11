@@ -15,7 +15,9 @@ let records = [], notesReady = false, notesError = false, notesRequest = 0, refr
 let drafts = {};
 
 const latest = entry => entry.versions.at(-1)?.revision ?? 0;
-const versionName = number => number === 0 ? 'Originál' : 'Verze ' + number;
+const versionName = n => n === 0 ? '1 · Originál' : (n + 1) + ' · ' + (['První úprava','Druhá úprava','Třetí úprava','Čtvrtá úprava'][n-1] || ('Úprava ' + n));
+const revisions = entry => [0, ...entry.versions.map(v => v.revision)];
+let slideTurn = 0, slideTarget = null;
 const slideKey = (id, number) => id + '@' + number;
 const b64 = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 const approved = (id, number) => records.some(note => note.photo === id && note.revision === number && note.state === 'approved');
@@ -236,8 +238,12 @@ function syncControls() {
   if (!active) return;
   const locked = loading || sending;
   const accepted = approved(active.id, version);
-  el('previous').disabled = locked || manifest.photos[0].id === active.id;
-  el('next').disabled = locked || manifest.photos.at(-1).id === active.id;
+  const target = slideTarget?.entry || active;
+  const rev = slideTarget?.number ?? version;
+  el('previous').disabled = sending || manifest.photos[0].id === target.id;
+  el('next').disabled = sending || manifest.photos.at(-1).id === target.id;
+  el('rev-prev').disabled = sending || rev === 0;
+  el('rev-next').disabled = sending || rev === latest(target);
   for (const id of ['submit', 'text', 'point', 'versions', 'unapprove']) el(id).disabled = locked;
   for (const field of el('point-drafts').querySelectorAll('textarea, button')) field.disabled = locked;
   el('approve').disabled = locked || !notesReady || accepted;
@@ -411,7 +417,7 @@ function markActive() {
 }
 
 function setVersions() {
-  const options = [0, ...active.versions.map(v => v.revision)].map(n => new Option(versionName(n), String(n)));
+  const options = revisions(active).map(n => new Option(versionName(n), String(n)));
   el('versions').replaceChildren(...options);
   el('versions').hidden = options.length === 1;
   el('version').hidden = options.length > 1;
@@ -427,19 +433,23 @@ async function decode(url) {
 }
 
 async function showSlide(selection, number) {
-  if (!selection || loading || sending) return false;
+  if (!selection || sending) return false;
   const entry = manifest.photos.find(photo => photo.id === selection.id);
   number ??= latest(entry);
-  if (active?.id === entry.id && version === number) return true;
+  if (!loading && active?.id === entry.id && version === number) return true;
+  if (loading && slideTarget?.entry.id === entry.id && slideTarget.number === number) return false;
+  const turn = ++slideTurn;
+  slideTarget = {entry, number};
   loading = true;
   syncControls();
   el('figure').setAttribute('aria-busy', 'true');
   try {
-    const before = await photo(entry.versions.find(v => v.revision === number)?.compareBefore ?? entry.before);
+    const original = entry.graphic ? manifest.photos.find(p => p.id === entry.cleanId) : entry;
     const afterFile = entry.versions.find(v => v.revision === number)?.image;
     if (number !== 0 && !afterFile) throw Error();
-    const after = afterFile ? await photo(afterFile) : before;
+    const [before, after] = await Promise.all([photo(original.before), photo(afterFile || original.before)]);
     const [base] = await Promise.all([decode(before), ...(afterFile ? [decode(after)] : [])]);
+    if (turn !== slideTurn) return false;
     active = entry;
     version = number;
     const draft = drafts[slideKey(active.id, version)];
@@ -451,21 +461,22 @@ async function showSlide(selection, number) {
     pendingId = draft?.point && !draft?.points ? null : draft?.id || null;
     highlighted = null;
     el('before').src = before;
-    el('before').alt = active.title + ' · před úpravou';
+    el('before').alt = active.title + ' · originál';
     el('before').hidden = !afterFile;
     el('after').src = after;
     el('after').alt = active.title + (afterFile ? ' · po úpravě' : ' · originál');
     el('figure').style.aspectRatio = base.naturalWidth + ' / ' + base.naturalHeight;
     el('split').hidden = el('divider').hidden = !afterFile;
-    el('compare-help').textContent = entry.graphic && afterFile ? 'Posuňte čáru pro porovnání s čistou fotografií.' : afterFile ? 'Posuňte čáru pro porovnání.' : 'Zobrazen je originál.';
+    el('compare-help').textContent = afterFile ? 'Posunutím dělicí čáry porovnáte úpravu s originálem.' : 'Zobrazen je původní snímek.';
+    el('rightTag').textContent = versionName(number);
     el('download').href = after;
-    el('download').dataset.file = afterFile ? (entry.versions.find(v => v.revision === number).download || afterFile) : (entry.beforeDownload || entry.before);
-    el('download').download = afterFile ? (number === latest(entry) ? entry.downloadName : entry.downloadName.replace('.jpg', '-v' + number + '.jpg')) : (entry.graphic ? manifest.photos.find(p=>p.id===entry.cleanId).downloadName : active.id + '.jpg');
+    el('download').dataset.file = afterFile ? (entry.versions.find(v => v.revision === number).download || afterFile) : (original.beforeDownload || original.before);
+    el('download').download = afterFile ? (number === latest(entry) ? entry.downloadName : entry.downloadName.replace('.jpg', '-v' + number + '.jpg')) : (original.id + '.jpg');
     el('download').hidden = false;
     el('access').hidden = true;
     el('gallery-nav').hidden = el('workspace').hidden = false;
     selectionMode(false);
-    split(entry.graphic ? 0 : 33);
+    split(el('split').value);
     markActive();
     setVersions();
     renderPointDrafts();
@@ -473,24 +484,39 @@ async function showSlide(selection, number) {
     showRecords();
     return true;
   } catch {
+    if (turn !== slideTurn) return false;
     if (active) {
       el('versions').value = String(version);
       message('Fotografii se nepodařilo načíst. Zkuste ji vybrat znovu.', true);
     }
     return false;
   } finally {
-    loading = false;
-    syncControls();
-    el('figure').setAttribute('aria-busy', 'false');
+    if (turn === slideTurn) {
+      slideTarget = null;
+      loading = false;
+      syncControls();
+      el('figure').setAttribute('aria-busy', 'false');
+    }
   }
 }
 
 function move(delta) {
-  const i = manifest.photos.findIndex(entry => entry.id === active.id);
-  showSlide(manifest.photos[i + delta]);
+  const entry = slideTarget?.entry || active;
+  if (!entry || sending) return;
+  const i = manifest.photos.findIndex(e => e.id === entry.id);
+  if (manifest.photos[i + delta]) void showSlide(manifest.photos[i + delta]);
 }
 el('previous').onclick = () => move(-1);
 el('next').onclick = () => move(1);
+function moveVersion(delta) {
+  const entry = slideTarget?.entry || active;
+  if (!entry || sending) return;
+  const list = revisions(entry);
+  const number = list[list.indexOf(slideTarget?.number ?? version) + delta];
+  if (number !== undefined) void showSlide(entry, number);
+}
+el('rev-prev').onclick = () => moveVersion(-1);
+el('rev-next').onclick = () => moveVersion(1);
 el('versions').onchange = event => showSlide(active, Number(event.target.value));
 
 async function loadManifest() {
@@ -538,12 +564,13 @@ function enableSelection(){
   dialog.addEventListener('close',()=>{++srTurn;el('see-sr').focus({preventScroll:true});});
   dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
   document.addEventListener('keydown',e=>{
-    if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
-    if(e.target instanceof Element && (e.target.closest('input,textarea,select,[role="slider"],[contenteditable]:not([contenteditable="false"])')||e.target.isContentEditable))return;
+    if(e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || !['ArrowLeft','ArrowRight'].includes(e.key))return;
+    if(e.target instanceof Element && (e.target.closest('textarea,input:not(#split),[contenteditable]:not([contenteditable="false"]),select:not(#versions),[role="textbox"]') || e.target.isContentEditable))return;
     const d=e.key==='ArrowRight'?1:-1;
-    if(dialog.open){e.preventDefault();render(srIndex+d);return;}
-    if(!active||loading||sending||selecting)return;
-    e.preventDefault();move(d);
+    if(dialog.open){if(!e.shiftKey){e.preventDefault();render(srIndex+d);}return;}
+    if(!active||sending||selecting)return;
+    e.preventDefault();
+    if(e.shiftKey)moveVersion(d);else move(d);
   });
 }
 

@@ -7,9 +7,9 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#f7f6f2">
   <title>Fotografie · Schválení</title>
-  <link rel="stylesheet" href="galerie.css?v=pages-1">
+  <link rel="stylesheet" href="galerie.css?v=original-nav-1">
   <script src="config.js?v=4c"></script>
-  <script src="galerie.js?v=pages-1" type="module"></script>
+  <script src="galerie.js?v=original-nav-1" type="module"></script>
 </head>
 <body>
   <header class="mast"><div class="wrap mast-inner"><span class="studio"><i aria-hidden="true"></i> FD Studio</span><span>Kontrola fotografií</span></div></header>
@@ -37,17 +37,19 @@
     </nav>
     <div class="layout" id="workspace" hidden>
       <section class="comparison" aria-label="Porovnání fotografie">
-        <div class="photo-heading"><div><h2 id="photo-title"></h2><p id="photo-number"></p></div><div class="photo-arrows"><button type="button" id="previous" title="Předchozí fotka (←)" aria-keyshortcuts="ArrowLeft" aria-label="Předchozí fotka">←</button><button type="button" id="next" title="Další fotka (→)" aria-keyshortcuts="ArrowRight" aria-label="Další fotka">→</button></div></div>
+        <div class="photo-heading"><div><h2 id="photo-title"></h2><p id="photo-number"></p></div><div class="photo-arrows" aria-label="Listovat fotografiemi"><span>Fotky</span><button type="button" id="previous" title="Předchozí fotka (←)" aria-keyshortcuts="ArrowLeft" aria-label="Předchozí fotka">←</button><button type="button" id="next" title="Další fotka (→)" aria-keyshortcuts="ArrowRight" aria-label="Další fotka">→</button></div></div>
         <div class="figure" id="figure" tabindex="-1" aria-busy="false">
           <img id="after" alt="Fotografie po úpravě" draggable="false">
           <img id="before" alt="Fotografie před úpravou" draggable="false">
-          <span class="tag left" id="leftTag">Před</span><span class="tag right" id="rightTag">Po</span>
+          <span class="tag left" id="leftTag">Originál</span><span class="tag right" id="rightTag">Po</span>
           <div class="divider" id="divider" aria-hidden="true"><span class="handle"><i></i><i></i></span></div>
-          <input type="range" id="split" min="0" max="100" value="50" aria-label="Podíl původní fotografie" aria-describedby="compare-help">
+          <input type="range" id="split" min="0" max="100" value="50" aria-label="Podíl původní fotografie" aria-describedby="compare-help split-keys">
           <button type="button" id="pick" hidden aria-label="Vybrat bod na fotografii"></button>
           <div id="markers" class="markers" aria-hidden="true"></div>
         </div>
-        <div class="caption"><p id="compare-help"></p><label id="version-box"><span id="version"></span><select id="versions" aria-label="Zobrazit verzi" hidden></select></label><a id="download" class="download" hidden>Stáhnout JPG <span aria-hidden="true">↓</span></a></div>
+        <div class="caption"><p id="compare-help"></p><div id="version-box" role="group" aria-label="Verze této fotografie"><button type="button" id="rev-prev" title="Předchozí verze (Shift + ←)" aria-label="Předchozí verze" aria-keyshortcuts="Shift+ArrowLeft">←</button><span id="version"></span><select id="versions" aria-label="Zobrazit verzi" hidden></select><button type="button" id="rev-next" title="Další verze (Shift + →)" aria-label="Další verze" aria-keyshortcuts="Shift+ArrowRight">→</button></div><a id="download" class="download" hidden>Stáhnout JPG <span aria-hidden="true">↓</span></a></div>
+        <p class="nav-help">Šipkami ← → procházíte fotky. Shift + ← → přepíná verze.</p>
+        <span class="sr-only" id="split-keys">Při zaměření posuvníku lze šipkami nahoru a dolů posunout dělicí čáru.</span>
       </section>
       <aside>
         <h2>Schválení a připomínky</h2>
